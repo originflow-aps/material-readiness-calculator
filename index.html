@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Material readiness calculator · OriginFlow APS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#102c49;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;background:#f4f7fa;font-variant-numeric:tabular-nums}
+main,header{width:min(1100px,92%);margin:auto}nav{background:#102c49;color:white}header,.tools,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}header{height:68px;letter-spacing:.4px}header a{color:white;font-weight:700;font-size:19px}a{color:#105bb5;text-underline-offset:4px}button,a{cursor:pointer}button{font:inherit;min-height:44px;border:1px solid #bdcddd;background:white;color:#104678;padding:8px 15px;border-radius:5px;font-weight:600}header button{background:none;color:white;border-color:#7591ab}button:hover{border-color:#148aff}button.primary{background:#145ec1;border-color:#145ec1;color:white}:focus-visible{outline:3px solid #df8503;outline-offset:3px}
+h1{font-size:clamp(29px,4vw,42px);line-height:1.2;letter-spacing:-.03em;margin:37px 0 10px}p{margin:6px 0 18px;color:#496078}h2{font-size:20px;margin:0}article{display:grid;grid-template-columns:1fr 1.1fr;background:white;border:1px solid #d6e0ea;border-radius:8px;margin:26px 0 20px}section{padding:26px;min-width:0}section+section{border-left:1px solid #d6e0ea}small{font-size:14px;color:#506980}textarea{width:100%;padding:13px;resize:vertical;margin:12px 0 5px;font:15px/1.7 ui-monospace,monospace;color:#14395a;border:1px solid #a8bdd1;border-radius:4px;white-space:pre;overflow:auto}.tools{margin-top:14px;gap:8px}.tools button{font-size:15px}dl{display:grid;grid-template-columns:1fr 1fr;margin:16px 0;gap:17px}dt{font-size:15px;font-weight:600}dd{margin:0}strong{display:block;font-size:38px;line-height:1.45}progress{width:100%;height:10px;accent-color:#007563}table{width:100%;border-collapse:collapse;text-align:left;margin:12px 0 20px;table-layout:fixed}td,th{border-bottom:1px solid #d9e3ee;padding:9px 4px;overflow-wrap:anywhere;font-size:14px}th{color:#45617b;background:#f3f7fa}td:last-child{color:#994314;font-weight:700}footer{padding:16px 0 45px}summary{cursor:pointer;font-weight:600}#error{color:#953811}#trial{display:inline-block;margin-top:15px}#state{color:#006b5e} @media(max-width:800px){article{display:block}section{padding:18px}section+section{border:0;border-top:1px solid #d6e0ea}h1{margin-top:24px}.tools button{padding:8px 11px}textarea{font-size:16px}dl{gap:10px}dt{font-size:14px}}
+</style>
+<nav><header><a id="home" style="text-decoration:none">OriginFlow APS</a><button id="lang">中文</button></header></nav>
+<main><h1 data-z="开工前物料齐套率计算器">Material readiness calculator</h1>
+<p data-z="按计划开工时点，核对每张工单已分配的物料。数据只在本机浏览器中计算。">Check the materials allocated to each order by its planned start. Your data stays in this browser.</p>
+<article><section><div class="row"><h2 data-z="工单用料">Order data</h2><small id="state"></small></div>
+<p data-z="保留英文表头，按工单、物料、需求量、已分配量四列粘贴，或导入 CSV。">Keep the header. Paste four columns from a spreadsheet or import a CSV file.</p>
+<textarea id="data" aria-label="Order data / 工单用料" rows="7" spellcheck="false"></textarea>
+<small data-z="同一批库存只能分配一次。每行数量使用相同单位。">Allocate shared stock only once. Use the same unit for both quantities on each line.</small>
+<div class="tools"><button class="primary" id="run" data-z="计算齐套率">Calculate</button><button id="import" data-z="导入 CSV">Import CSV</button><input hidden type="file" accept=".csv,text/csv" id="file"><button id="reset" data-z="恢复示例">Reset example</button></div>
+<a href="sample.csv" download style="display:inline-block;margin-top:15px" data-z="下载示例 CSV">Download sample CSV</a></section>
+<section aria-live="polite"><h2 data-z="齐套检查结果">Readiness by order and line</h2><p id="error"></p><div id="result">
+<dl><div><dt data-z="工单齐套率">Orders ready</dt><dd id="orders"></dd></div><div><dt data-z="物料行齐套率">Material lines ready</dt><dd id="lines"></dd></div></dl>
+<h2 data-z="缺料明细">Shortages</h2><table><thead><tr><th data-z="工单">Order</th><th data-z="物料">Material</th><th data-z="需求量">Required</th><th data-z="已分配">Allocated</th><th data-z="缺口">Short</th></tr></thead><tbody id="missing"></tbody></table>
+<p id="note"></p></div><details><summary data-z="计算口径与限制">How this is calculated</summary><p data-z="已分配量达到需求量即为齐套行。工单内所有必需物料行均齐套，工单才算齐套。两项比例分别以全部物料行、全部工单为分母。仅核对物料，不判断设备、模具和人员是否可用。">A line is ready when allocated quantity meets demand. An order is ready only when every required line is ready. Rates use all lines and all orders respectively. Machine, tooling and labor capacity are separate checks.</p></details></section></article>
+<footer class="row"><span>OriginFlow APS · 制原科技</span><a id="trial" data-z="了解如何用真实订单试排 →">Plan a scheduling trial →</a></footer></main>
+<script>
+const $=id=>document.getElementById(id), sample=`order,material,required,allocated
+A,M1,10,10
+A,M2,5,5
+B,M1,8,8
+B,M3,6,4
+B,M4,3,3`;
+let zh=location.hash==='#zh'||(location.hash!=='#en'&&navigator.language.startsWith('zh'));
+const tr=(a,b)=>zh?b:a;
+function parse(text){
+const rows=text.trim().split(/\r?\n/), sep=rows[0].includes('\t')?'\t':',';
+const split=r=>r.split(sep).map(s=>s.trim().replace(/^"([^"]*)"$/,'$1'));
+if(split(rows.shift()).join('|').toLowerCase()!=='order|material|required|allocated'||!rows.length)throw Error(tr('Use the sample header and at least one data row.','请使用示例表头，并填写至少一行数据。'));
+let orders=new Set,blocked=new Set,seen=new Set,short=[];
+rows.forEach((r,i)=>{
+const cells=split(r),[o,m,a,b]=cells,key=JSON.stringify([o,m]),line=tr('Row '+(i+2)+': ','第 '+(i+2)+' 行：');
+if(cells.length!==4||!o||!m||cells.some(x=>x.includes('"'))||![a,b].every(x=>/^\d{1,12}(\.\d{1,6})?$/.test(x))||!Number(a))throw Error(line+tr('Check IDs and quantities. Demand must be positive and allocation nonnegative. Use up to 12 integer and 6 decimal digits.','核对工单与物料编号。需求量须大于零，已分配量不得为负，最多 12 位整数和 6 位小数。'));
+if(seen.has(key))throw Error(line+tr('Duplicate order and material. Combine the rows first.','工单和物料组合重复，请先合并。'));
+seen.add(key);orders.add(o);
+const units=x=>BigInt(x.split('.')[0]+(x.split('.')[1]||'').padEnd(6,'0')),gap=units(a)-units(b);
+if(gap>0n){blocked.add(o);short.push([o,m,a,b,String(gap/1000000n)+('.'+String(gap%1000000n).padStart(6,'0')).replace(/0+$/,'').replace(/\.$/,'')])}
+});return {orders:orders.size,blocked:blocked.size,lines:rows.length,short}}
+function metric(id,n,total){const val=document.createElement('strong'),bar=document.createElement('progress');val.textContent=(n/total*100).toLocaleString('en',{maximumFractionDigits:2})+'%';bar.max=total;bar.value=n;bar.setAttribute('aria-hidden','true');$(id).replaceChildren(val,bar,document.createTextNode(n+' / '+total))}
+function run(){
+$('state').textContent=$('data').value.trim()===sample?tr('Sample data','示例数据'):'';
+$('result').hidden=true;$('error').textContent='';
+try{let r=parse($('data').value);metric('orders',r.orders-r.blocked,r.orders);metric('lines',r.lines-r.short.length,r.lines);
+$('missing').replaceChildren();for(const row of r.short){let line=$('missing').insertRow();for(const v of row)line.insertCell().textContent=v}
+$('note').textContent=r.blocked?tr(r.blocked+' of '+r.orders+' orders need more material.',r.orders+' 张工单中有 '+r.blocked+' 张缺料。'):tr('All orders have enough material.','全部工单物料齐套。');$('result').hidden=false
+}catch(e){$('error').textContent=e.message}}
+function translate(){document.documentElement.lang=tr('en','zh-CN');$('lang').textContent=tr('中文','English');document.querySelectorAll('[data-z]').forEach(x=>{x.dataset.en??=x.textContent;x.textContent=tr(x.dataset.en,x.dataset.z)});document.title=document.querySelector('h1').textContent+' · OriginFlow APS';$('home').href='https://www.originflow.cn/'+tr('en/','');$('trial').href='https://www.originflow.cn/'+tr('en/scheduling-trial/','aps-poc/');run()}
+$('lang').onclick=()=>{zh=!zh;location.hash=zh?'zh':'en';translate()};$('data').value=sample;$('run').onclick=run;$('reset').onclick=()=>{$('data').value=sample;run()};$('data').oninput=()=>{$('result').hidden=true;$('state').textContent='';$('error').textContent=tr('Data changed. Select Calculate.','数据已修改，请点击计算齐套率。')};
+$('import').onclick=()=>$('file').click();$('file').onchange=async e=>{let file=e.target.files[0];if(!file)return;e.target.value='';try{if(file.size>2000000)throw Error();$('data').value=await file.text();run()}catch{$('result').hidden=true;$('error').textContent=tr('Choose a readable UTF-8 CSV under 2 MB.','请选择 2 MB 以内的 UTF-8 CSV。')}};translate()
+</script></html>

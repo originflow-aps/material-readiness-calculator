@@ -1,0 +1,6 @@
+order,material,required,allocated
+A,M1,10,10
+A,M2,5,5
+B,M1,8,8
+B,M3,6,4
+B,M4,3,3
